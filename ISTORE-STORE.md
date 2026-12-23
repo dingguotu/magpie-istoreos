@@ -79,3 +79,7 @@ iStore 没有任何公开的自助上传入口。能核到的官方流程（来�
     - <https://github.com/istoreos/istore-repo/compare/pending...dingguotu:add-magpie-0.1.7217?expand=1>
   - dingguotu/openwrt-app-meta 分支 dd-app-meta-magpie：applications/app-meta-magpie/{Makefile,logo.png}
     - <https://github.com/istoreos/openwrt-app-meta/compare/main...dingguotu:add-app-meta-magpie?expand=1>
+
+- 已开 PR：istoreos/istore-repo #902 <https://github.com/istoreos/istore-repo/pull/902>（PR Validate: success）
+- 已开 PR：istoreos/openwrt-app-meta #784 <https://github.com/istoreos/openwrt-app-meta/pull/784>（PR Validate: success）
+
