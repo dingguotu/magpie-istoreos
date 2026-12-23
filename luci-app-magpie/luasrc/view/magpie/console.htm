@@ -1,0 +1,28 @@
+<%
+	local uci = require "luci.model.uci".cursor()
+	local web = uci:get("magpie", "main", "web_enabled") or "1"
+	local addr = uci:get("magpie", "main", "web_addr") or "0.0.0.0:3430"
+	local port = string.match(addr, ":(%d+)$") or "3430"
+	local key = uci:get("magpie", "main", "web_key") or ""
+%>
+<%+header%>
+<div class="cbi-map">
+	<h2 name="content">Magpie</h2>
+	<div class="cbi-map-descr">Magpie 控制台（magpie 自带 Web UI，嵌在 LuCI 里）。完整设置也可以到“设置”标签页查看。</div>
+	<% if web == "0" then %>
+	<div class="alert-message warning">Web UI 当前已关闭（/etc/config/magpie 的 web_enabled=0）。请到“设置”标签页打开“启用浏览器界面”。</div>
+	<% else %>
+	<iframe id="magpie-console" style="width:100%; height:calc(100vh - 210px); min-height:700px; border:1px solid #ddd; border-radius:4px;" src="about:blank"></iframe>
+	<script type="text/javascript">//<![CDATA[
+		(function () {
+			var frame = document.getElementById("magpie-console");
+			var host = window.location.hostname;
+			var port = "<%=port%>";
+			var key = "<%=key%>";
+			frame.src = window.location.protocol + "//" + host + ":" + port + "/?k=" + encodeURIComponent(key);
+		})();
+	//]]></script>
+	<noscript><p>需要启用 JavaScript 才能嵌入显示 Magpie 控制台。也可以直接在浏览器打开 http://&lt;路由器IP&gt;:<%=port%>/?k=&lt;web_key&gt;。</p></noscript>
+	<% end %>
+</div>
+<%+footer%>

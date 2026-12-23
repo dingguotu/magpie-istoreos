@@ -1,0 +1,10 @@
+#!/bin/sh
+# prerm for the magpie iStoreOS package: stop the service before its files go.
+
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+
+if [ -x /etc/init.d/magpie ]; then
+	/etc/init.d/magpie stop >/dev/null 2>&1
+fi
+
+exit 0

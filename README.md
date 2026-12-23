@@ -1,158 +1,148 @@
-# magpie for iStoreOS — ipk（24.10）+ apk（25.12）安装包
+# magpie for iStoreOS
 
-> GitHub Releases 下载：<https://github.com/dingguotu/magpie-istoreos/releases/tag/v0.1.7217-1>
+> GitHub 仓库：<https://github.com/dingguotu/magpie-istoreos> · Releases：<https://github.com/dingguotu/magpie-istoreos/releases/tag/v0.1.7217-1>
 
-把 [yetone/magpie](https://github.com/yetone/magpie) 官方发布的 **Linux 终端版（nogui CLI，带 Web UI）** 重新打包成
-iStoreOS 的软件包。本包只增加了 OpenWrt 的 procd 启动脚本和配置，**没有改动官方二进制**。
+把 [yetone/magpie](https://github.com/yetone/magpie) 官方发布的 Linux 终端版（nogui CLI + Web UI）重新打包成
+iStoreOS 的 `.ipk`（24.10，opkg）和 `.apk`（25.12，apk）。**只增加启动脚本和 LuCI 页面，没有改官方二进制。**
 
-- 上游版本：`v0.1.7217`（2026-12-23 发布，官方 `magpie-cli-linux-amd64` / `magpie-cli-linux-arm64`）
-- 包版本：24.10 的 ipk 是 `0.1.7217-1`；25.12 的 apk 是 `0.1.7217-r1`
-- iStoreOS 24.10 用 `opkg` 装 `.ipk`；iStoreOS 25.12 起包管理器换成 `apk`，用 `.apk`（两种包**不能互装**）
-- 文件在 [`dist/`](dist/)：
+- 上游：`v0.1.7217`（官方 `magpie-cli-linux-amd64` / `magpie-cli-linux-arm64`，MIT）
+- 包版本：ipk `0.1.7217-1`；apk `0.1.7217-r1`
+- iStoreOS 24.10 用 `opkg` 装 `.ipk`；25.12 起换 `apk` 装 `.apk`，两种不能互装。
+- 文件都在 `dist/`，SHA-256 在 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt)。
 
-| 文件 | 固件（包管理） | 架构 |
+## 选包
+
+**主程序 magpie**（按固件选一个）
+
+| 固件 | x86_64 | aarch64 |
 |---|---|---|
-| `magpie_0.1.7217-1_x86_64.ipk` | iStoreOS 24.10（opkg） | x86_64 — **你的 24.10.8 机器用这个** |
-| `magpie_0.1.7217-1_aarch64_cortex-a53.ipk` | iStoreOS 24.10（opkg） | aarch64_cortex-a53（iStore 仓库对 24.10 ARM64 的架构名） |
-| `magpie_0.1.7217-1_x86_64.apk` | iStoreOS 25.12（apk） | x86_64 |
-| `magpie_0.1.7217-1_aarch64_generic.apk` | iStoreOS 25.12（apk） | aarch64_generic |
-| `SHA256SUMS.txt` | | 上面 4 个包的 SHA-256 |
+| iStoreOS 24.10（opkg） | `magpie_0.1.7217-1_x86_64.ipk` | `magpie_0.1.7217-1_aarch64_cortex-a53.ipk` |
+| iStoreOS 25.12（apk） | `magpie_0.1.7217-1_x86_64.apk` | `magpie_0.1.7217-1_aarch64_generic.apk` |
 
-在 `dist/` 目录下校验：`sha256sum -c SHA256SUMS.txt`
+**LuCI 页面 luci-app-magpie**（架构无关，装一次即可）
+
+| 固件 | 文件 |
+|---|---|
+| iStoreOS 24.10（opkg） | `luci-app-magpie_0.1.7217-1_all.ipk` |
+| iStoreOS 25.12（apk） | `luci-app-magpie-0.1.7217-r1.apk` |
+
+装完 LuCI 页面后：**服务 → Magpie**。
+「控制台」用内嵌 iframe 显示 magpie 自己的 Web UI；「设置」是 `/etc/config/magpie` 的 LuCI 表单。
 
 ## 安装
 
-### iStoreOS 24.10：.ipk（SSH）
+### iStoreOS 24.10（opkg）
 
 ```sh
-scp magpie_0.1.7217-1_x86_64.ipk root@192.168.x.x:/tmp/
+scp magpie_0.1.7217-1_x86_64.ipk luci-app-magpie_0.1.7217-1_all.ipk root@192.168.x.x:/tmp/
 # 在路由器上：
 opkg update
-opkg install /tmp/magpie_0.1.7217-1_x86_64.ipk
+opkg install /tmp/magpie_0.1.7217-1_x86_64.ipk /tmp/luci-app-magpie_0.1.7217-1_all.ipk
 ```
 
-如果 `opkg` 提示缺 `ca-bundle`，先 `opkg update && opkg install ca-bundle`（或者临时用 `opkg install --force-depends ...`）。
-
-### iStoreOS 25.12：.apk（SSH）
+### iStoreOS 25.12（apk）
 
 ```sh
-scp magpie_0.1.7217-1_x86_64.apk root@192.168.x.x:/tmp/
+scp magpie_0.1.7217-1_x86_64.apk luci-app-magpie-0.1.7217-r1.apk root@192.168.x.x:/tmp/
 # 在路由器上：
-apk add --allow-untrusted /tmp/magpie_0.1.7217-1_x86_64.apk
+apk add --allow-untrusted /tmp/magpie_0.1.7217-1_x86_64.apk /tmp/luci-app-magpie-0.1.7217-r1.apk
 ```
 
-这个 apk 没有用 iStoreOS 的私钥签名，所以本地安装要加 `--allow-untrusted`。
-`apk info -e magpie` 可确认已装；卸载 `apk del magpie`。要重装加 `--force-reinstall`。
+apk 包没签 iStoreOS 的私钥，所以要 `--allow-untrusted`。也可以走 LuCI 的「系统 → 软件包 → 上传软件包」
+或 iStore 的「手动安装」。卸载：24.10 `opkg remove magpie luci-app-magpie`；25.12 `apk del magpie luci-app-magpie`。
 
-### iStoreOS 页面
+安装脚本会自动：生成一个随机 Web 管理密钥 → 启用并启动 magpie → 把浏览器链接写到
+`/etc/magpie/web-url.txt` → 把 `/etc/magpie` 加进 `/etc/sysupgrade.conf`（升级保留数据）。
 
-24.10 可走 **系统 → 文件传输** 上传到 `/tmp/`，再到 **系统 → 软件包 → 上传软件包**（或 iStore 的「手动安装」）安装。
-25.12 同理，选对应的 `.apk`（或者用上面的 SSH 命令）。
+## 使用
 
-安装脚本会自动：生成一个随机 Web UI 密钥 → 启用并启动 `magpie` 服务 →
-把浏览器链接写到 `/etc/magpie/web-url.txt`，并把 `/etc/magpie` 加进 `/etc/sysupgrade.conf`（升级保留数据）。
+1. LuCI 打开 **服务 → Magpie → 控制台**。
+2. 或用 `cat /etc/magpie/web-url.txt` 取得链接（`http://<路由器IP>:3430/?k=<web_key>`），
+   `magpie-web-url` 也可以重新生成链接。`?k=` 的 Web 管理密钥等同管理员密码，不要外传。
+3. 命令行：`magpie --help`、`magpie status`、`magpie gateway-key add "我的电脑"`、`magpie gateway-key list`。
 
-## 装好之后
-
-```sh
-cat /etc/magpie/web-url.txt      # 例如 http://192.168.1.1:3430/?k=<随机密钥>
-magpie-web-url                    # 同上，重新获取
-```
-
-用浏览器打开这个链接就是 magpie 的完整 Web UI（Providers / Gateway / Usage / Settings …）。
-链接里的 `k=` 是 Web 管理密钥（存在 `/etc/config/magpie` 的 `web_key`），**等同于管理员密码，不要外传**。
-
-其他常用命令：
-
-```sh
-magpie --help
-magpie status                    # 当前是否有 magpie 在服务网关
-magpie gateway-key add "我的电脑"  # 给别的电脑用的 gateway key（会打印一次）
-magpie gateway-key list
-```
-
-网关地址（同机使用不需要 key，其他机器需要带一个已启用的 gateway key）：
+网关（同机不需要 key；别的机器要带已启用的 gateway key）：
 
 - OpenAI 兼容：`http://<路由器IP>:3425/v1`（Chat Completions、Responses）
-- Anthropic：`http://<路由器IP>:3425`（`/v1/messages`）
+- Anthropic：`http://<路由器IP>:3425/v1/messages`
 - 模型列表：`http://<路由器IP>:3425/v1/models`
 
-## 服务与配置
+## 配置
 
-- 服务脚本：`/etc/init.d/magpie`（procd）
-  - `/etc/init.d/magpie start|stop|restart|enable|disable`
-  - 开机自启：安装时已 `enable`（`/etc/rc.d/S95magpie`）
-  - 日志：`logread -e magpie`（服务 stdout/stderr 进 syslog）
-- UCI 配置：`/etc/config/magpie`
+`/etc/config/magpie`（LuCI 的「设置」页就是这个文件）：
 
 ```
 config magpie 'main'
-	option enabled '1'                    # 0 关掉整个服务
-	option gateway_addr '0.0.0.0:3425'     # 网关监听地址；只想本机用改成 127.0.0.1:3425
-	option web_enabled '1'                # 0 关掉浏览器界面
-	option web_addr '0.0.0.0:3430'         # Web UI 监听地址
+	option enabled '1'                    # 0 = 关闭整个服务
+	option gateway_addr '0.0.0.0:3425'     # 只想本机用改成 127.0.0.1:3425
+	option web_enabled '1'                # 0 = 不运行 Web UI
+	option web_addr '0.0.0.0:3430'
 	option web_key '<安装时随机生成>'      # Web UI 链接里的 k= 密钥
+	option auto_update '1'                # 跟随官方 CLI 的自动更新，见下一节
 ```
 
-改完配置后：`/etc/init.d/magpie restart`（或者 `/etc/init.d/magpie reload`）。
+改完 `/etc/init.d/magpie restart`。服务是 procd：`/etc/init.d/magpie start|stop|restart|enable|disable`；
+日志看 `logread -e magpie`。数据目录在 `/etc/magpie/{config,cache,data,state,home}`，升级保留。
 
-- 数据目录（都在 `/etc/magpie`，升级保留）：
-  - `/etc/magpie/config` → `XDG_CONFIG_HOME`（magpie 的配置、providers、用量等）
-  - `/etc/magpie/cache`、`/etc/magpie/data`、`/etc/magpie/state`
-  - `/etc/magpie/home` → `HOME`
-- 端口：网关 `3425`、Web UI `3430`。局域网内的访问：
-  - 网关：`MAGPIE_ADDR=0.0.0.0:3425` 在网络上是开放的，**但非本机请求必须带已启用的 gateway key**，否则 401（magpie 的规则）。
-  - Web UI：`0.0.0.0:3430`，**必须带 `?k=<web_key>`**；这是完整管理权限。只在本机用可把 `web_addr` 改成 `127.0.0.1:3430`。
-- 不要用 `magpie update` 自更新（它会把 `/usr/bin/magpie` 换成不受 opkg/apk 管理的文件）；升级请装新的包。
-- 卸载：24.10 `opkg remove magpie`；25.12 `apk del magpie`（都会先停服务）。配置和 `/etc/magpie` 数据会保留，想全清：`rm -rf /etc/magpie /etc/config/magpie`。
-- 如果要用插件 / MCP 的 npm 类工具，需要自己装 node（`opkg install node` 或 `apk add nodejs`）——不是运行 magpie 本体的必需项。
-- `ca-bundle` 是建议依赖（两种包都声明了 `Depends: ca-bundle`）：HTTPS 调各 provider / 更新模型目录时需要系统 CA 证书。iStoreOS 一般自带。
+## 自动跟进官方更新
+
+magpie 更新很快（一天好几个版本），**不需要改我们这个壳**：magpie 自己带官方更新器，我们的包只是让它
+在 iStoreOS 上按官方方式运行。
+
+- 默认 `auto_update '1'`：init 每次启动时执行
+  `magpie update auto on 1h` 和 `magpie settings set autoRestart true`。
+  之后 `magpie serve --web=...`（我们的服务）会每 1 小时向 usemagpie.ai 检查官方 release，
+  下载官方 `magpie-cli-linux-<arch>`、校验签名 SHA-256 后替换 `/usr/bin/magpie`，空闲时自己重启。
+- 手动：`magpie update check`、`magpie update`；或直接 `magpie update auto on 24h` / `magpie update auto off`。
+- 关掉：LuCI 设置里 `auto_update` 设 0，或 `magpie update auto off`。
+- 这个更新器会绕过 opkg/apk，所以 `opkg list-installed` 的版本号不会变（仍显示 0.1.7217），
+  但 `magpie --version` 会是新版；重新安装本包会把 `/usr/bin/magpie` 换回包里的 0.1.7217。
 
 ## 包内容
 
+主程序（两个格式相同）：
+
 ```
 /usr/bin/magpie         官方 magpie-cli-linux-<arch> 二进制（原样，未修改）
-/usr/bin/magpie-web-url 打印浏览器链接的小脚本
-/etc/init.d/magpie      procd 启动脚本
+/usr/bin/magpie-web-url 打印 Web UI 链接的小脚本
+/etc/init.d/magpie      procd 启动脚本（含 auto_update 处理）
 /etc/config/magpie      UCI 配置（conffiles，升级保留）
-/usr/share/magpie/      说明文件
-/etc/magpie/{config,cache,data,state,home}/  运行时数据目录（空）
+/usr/share/magpie/      README / LICENSE
+/etc/magpie/{config,cache,data,state,home}/  运行时数据目录
 ```
 
-- 24.10 `.ipk`：OpenWrt 的 gzip tar 格式（`debian-binary` + `data.tar.gz` + `control.tar.gz`），control 里 `Architecture: x86_64` 或 `aarch64_cortex-a53`，`Depends: ca-bundle`，`Section: net`。
-- 25.12 `.apk`：apk-tools 3 的 ADB 容器（`ADB.` / `ADBd` 开头，不是 tar.gz 能手工拼的）。元数据里 `Arch: x86_64` 或 `aarch64_generic`，`Depends: ca-bundle`。
-  按 OpenWrt `package-pack.mk` 的约定，包里另有 `/lib/apk/packages/magpie.{list,conffiles,conffiles_static}`。
-- 两个格式的 postinst / post-upgrade / pre-deinstall 是同一套脚本：生成 web_key、启用并启动服务。
+LuCI 页面 `luci-app-magpie`：
 
-## 校验 / 溯源
+```
+/usr/lib/lua/luci/controller/magpie.lua       菜单：服务 → Magpie
+/usr/lib/lua/luci/model/cbi/magpie.lua        设置页
+/usr/lib/lua/luci/view/magpie/console.htm     控制台（iframe 嵌 magpie Web UI）
+/usr/share/rpcd/acl.d/luci-app-magpie.json
+```
 
-- 官方 `SHA256SUMS`（v0.1.7217）里：
-  - `magpie-cli-linux-amd64`：`7b0516764bbf7de72d29f3df27012323d37543ee6233a17b48a10d91d02ab45b`
-  - `magpie-cli-linux-arm64`：`4ad29292a01c3f2fcab18cf82da2629624a4f863ba7f892bc1bb0f78f2b3b3a5`
-- 4 个包里的 `/usr/bin/magpie` 都与上面两个官方文件逐字节一致（构建时会校验）。
-- 该二进制来自官方 `release-cli` 构建：`CGO_ENABLED=0`、`GOOS=linux`、`-tags nogui,packedassets,conptypair,packedhelper,grpcnotrace`、
-  `-trimpath`，Go 1.26.12，**静态链接**（无 PT_INTERP，不依赖 glibc/WebKitGTK），能在 iStoreOS 的 musl 用户空间直接跑。
-- 25.12 `.apk` 用 `github.com/M0Rf30/pkgformat/apk/adb`（Go）生成，该库的 ADB block 与 apk-tools 3.0.9 `apk mkpkg` 字节一致；
-  已用它的 Reader 重新读包，逐个文件 SHA-256 校验通过（见 `VERIFICATION.md`）。
+- 24.10 `.ipk`：OpenWrt 的 gzip tar（`debian-binary` + `data.tar.gz` + `control.tar.gz`）；
+  主包 `Architecture: x86_64` / `aarch64_cortex-a53`，`Depends: ca-bundle`；LuCI 包 `Architecture: all`，
+  `Depends: luci-base, luci-compat, magpie`。
+- 25.12 `.apk`：apk-tools 3 的 ADB 容器。主包 `Arch: x86_64` / `aarch64_generic`，`Depends: ca-bundle`；
+  LuCI 包 `Arch: noarch`，`Depends: [luci-base luci-compat magpie]`。
+  按 OpenWrt `package-pack.mk` 的约定，包里还有 `/lib/apk/packages/<name>.{list,conffiles,conffiles_static}`。
 
-## 重新构建
+## 校验与重新构建
+
+- 官方 `SHA256SUMS`（v0.1.7217）：`magpie-cli-linux-amd64` = `7b051676...d02ab45b`，
+  `magpie-cli-linux-arm64` = `4ad29292...f2b3b3a5`；4 个主包的 `/usr/bin/magpie` 与官方文件逐字节一致。
+- 官方二进制是 `CGO_ENABLED=0` 的静态链接 Linux Go 程序（没有 PT_INTERP，不需要 glibc/WebKitGTK），
+  在 iStoreOS 的 musl 用户空间可直接跑。
+- `.apk` 用 `github.com/M0Rf30/pkgformat/apk/adb` 生成并重新读过逐文件校验（见 `VERIFICATION.md`）。
 
 ```sh
 python tools/build_ipk.py dl/magpie-cli-linux-amd64 x86_64 dist/magpie_0.1.7217-1_x86_64.ipk
 python tools/build_ipk.py dl/magpie-cli-linux-arm64 aarch64_cortex-a53 dist/magpie_0.1.7217-1_aarch64_cortex-a53.ipk
-
-cd tools/apkbuilder && go build -o apkbuilder.exe . && cd ../..
+python tools/build_luci_ipk.py dist/luci-app-magpie_0.1.7217-1_all.ipk
 tools/apkbuilder/apkbuilder.exe build dl/magpie-cli-linux-amd64 x86_64 dist/magpie_0.1.7217-1_x86_64.apk
 tools/apkbuilder/apkbuilder.exe build dl/magpie-cli-linux-arm64 aarch64_generic dist/magpie_0.1.7217-1_aarch64_generic.apk
+tools/apkbuilder/apkbuilder.exe build-luci dist/luci-app-magpie-0.1.7217-r1.apk
 ```
 
-`build_ipk.py` 是 Python 标准库写的 ipk 打包器；`tools/apkbuilder` 是调用 pkgformat 的 Go 小工具（源码和依赖都在 `tools/` 下）。
-构建是确定性的（所有 mtime 用 release 的发布时间戳）。
-
-iStore 商店上架不是自助上传，流程和要求见 [`ISTORE-STORE.md`](ISTORE-STORE.md)。
-
-## 说明
-
-- 本包为社区重打包，不是 magpie 官方发布的包；magpie 许可证 MIT（见 `LICENSE`）。
-- 仅做了静态检查（ipk 结构、control 字段、tar 权限、apk 逐文件 SHA-256、ELF 静态链接、官方 SHA-256 一致），**没有在真实 iStoreOS 机器上跑过**；
-  如果你的机器上 3430/3425 端口被占用，改 `/etc/config/magpie` 里的端口即可。
+iStore 商店上架情况见 [`ISTORE-STORE.md`](ISTORE-STORE.md)，详细校验记录见 [`VERIFICATION.md`](VERIFICATION.md)。
+本包是社区重打包，不是 magpie 官方发布；没有在真实 iStoreOS 机器上跑过，仅做了静态检查。端口冲突改配置即可。
