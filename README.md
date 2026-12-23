@@ -1,5 +1,7 @@
 # magpie for iStoreOS — ipk（24.10）+ apk（25.12）安装包
 
+> GitHub Releases 下载：<https://github.com/dingguotu/magpie-istoreos/releases/tag/v0.1.7217-1>
+
 把 [yetone/magpie](https://github.com/yetone/magpie) 官方发布的 **Linux 终端版（nogui CLI，带 Web UI）** 重新打包成
 iStoreOS 的软件包。本包只增加了 OpenWrt 的 procd 启动脚本和配置，**没有改动官方二进制**。
 
