@@ -66,3 +66,16 @@ iStore 没有任何公开的自助上传入口。能核到的官方流程（来�
 也可以直接发邮件到 admin@linkease.com / 在 koolcenter 论坛问，说明想上架 magpie，附上本目录的包。
 
 > 说明：以上来自 2026-12-23 的两个官方仓库 README 和 iStore 文档站；仓库规则可能变化，提交前以当时页面为准。
+
+
+---
+
+## 已建的 GitHub 仓库（2026-12-23）
+
+- 个人仓库：<https://github.com/dingguotu/magpie-istoreos>
+  - GitHub Release 0.1.7217-1（4 个包 + SHA256SUMS）：<https://github.com/dingguotu/magpie-istoreos/releases/tag/v0.1.7217-1>
+- fork / 已推分支（尚未开 PR）：
+  - dingguotu/istore-repo 分支 dd-magpie-0.1.7217：4 个文件，与 pending 对比 ahead 4 / behind 0
+    - <https://github.com/istoreos/istore-repo/compare/pending...dingguotu:add-magpie-0.1.7217?expand=1>
+  - dingguotu/openwrt-app-meta 分支 dd-app-meta-magpie：applications/app-meta-magpie/{Makefile,logo.png}
+    - <https://github.com/istoreos/openwrt-app-meta/compare/main...dingguotu:add-app-meta-magpie?expand=1>
