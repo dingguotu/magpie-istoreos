@@ -1,0 +1,6 @@
+dl/
+build/
+src/
+*.exe
+__pycache__/
+

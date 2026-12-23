@@ -1,0 +1,16 @@
+Package: magpie
+Version: 0.1.7217-1
+Depends: ca-bundle
+Source: https://github.com/yetone/magpie
+SourceName: magpie
+License: MIT
+Section: net
+SourceDateEpoch: 1798032364
+Architecture: @@ARCH@@
+Installed-Size: @@INSTALLED_SIZE@@
+Maintainer: iStoreOS community package
+Description: All your AI plans, one pool. Any agent.
+ magpie puts every AI plan you pay for behind one local gateway that
+ speaks OpenAI Chat, OpenAI Responses, Anthropic Messages and Gemini,
+ and lets any agent use every provider. This is the official terminal
+ (nogui) Linux build with its browser UI, packaged for iStoreOS.
