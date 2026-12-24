@@ -8,12 +8,12 @@
   - **4 个文件，全是包**：`bin/packages/{x86_64,aarch64_cortex-a53}/nas/` 的两个 ipk 与
     `bin/apks/{x86_64,aarch64_generic}/nas/` 的两个 apk
   - 先前那两个独立的 `luci-app-magpie` 包已删掉：页面并入主包，装一个就有服务和页面
-  - 分支 head：`dingguotu/istore-repo:add-magpie-0.1.7217` @ `bc42cea`
+  - 分支 head：`dingguotu/istore-repo:add-magpie-0.1.7217` @ `10b681a`
 - PR：[istoreos/openwrt-app-meta #784](https://github.com/istoreos/openwrt-app-meta/pull/784)（base `main`，open）
   - `applications/app-meta-magpie/{Makefile,logo.png,entry.sh}`
   - `META_DEPENDS:=+magpie`（去掉了 `+luci-app-magpie`），
     `META_LUCI_ENTRY:=/cgi-bin/luci/admin/services/magpie`
-  - 分支 head：`dingguotu/openwrt-app-meta:add-app-meta-magpie` @ `aeec269`
+  - 分支 head：`dingguotu/openwrt-app-meta:add-app-meta-magpie` @ `7c2a1f2`
 - 个人仓库：<https://github.com/dingguotu/magpie-istoreos>
   - [Release v0.1.7217-2](https://github.com/dingguotu/magpie-istoreos/releases/tag/v0.1.7217-2)：
     4 个包 + `SHA256SUMS.txt`，由 GitHub Actions 构建并上传

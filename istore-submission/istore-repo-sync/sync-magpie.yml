@@ -84,6 +84,10 @@ jobs:
           # packages that carried them alone have no place here any more.
           git rm -q --ignore-unmatch "bin/packages/all/nas_luci/luci-app-magpie_0.1.7217-1_all.ipk" "bin/apks/all/nas_luci/luci-app-magpie-0.1.7217-r1.apk"
 
+          # Drop the previous release's four files: the branch carries one
+          # version of the package, not two.
+          git rm -q --ignore-unmatch "bin/packages/x86_64/nas/magpie_0.1.7217-1_x86_64.ipk" "bin/packages/aarch64_cortex-a53/nas/magpie_0.1.7217-1_aarch64_cortex-a53.ipk" "bin/apks/x86_64/nas/magpie-0.1.7217-r1.apk" "bin/apks/aarch64_generic/nas/magpie-0.1.7217-r1.apk"
+
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add "bin/packages/x86_64/nas/$ipk_x86" "bin/packages/aarch64_cortex-a53/nas/$ipk_arm" "bin/apks/x86_64/nas/$apk_x86_name" "bin/apks/aarch64_generic/nas/$apk_arm_name"
