@@ -20,6 +20,26 @@ if [ -f /etc/sysupgrade.conf ] && ! grep -qxF '/etc/magpie' /etc/sysupgrade.conf
 	echo '/etc/magpie' >> /etc/sysupgrade.conf
 fi
 
+# --- a Bun that can run on this musl system --------------------------------
+# magpie looks for /lib/libc.musl-<arch>.so.1 to tell a musl Linux; OpenWrt
+# ships it as ld-musl-<arch>.so.1, so without the alias magpie downloads the
+# glibc Bun, which can't start here.
+/usr/libexec/magpie/musl-alias.sh 2>/dev/null || true
+
+# A Bun downloaded before this fix was that glibc build. Drop it, so magpie
+# fetches bun-linux-<arch>-musl-baseline itself the next time a plugin is
+# asked for. Its own checksum decides; nothing is bundled in this package.
+bunbin="$(ls /etc/magpie/config/magpie/runtimes/bun/*/magpie-bun 2>/dev/null | head -n 1)"
+if [ -n "$bunbin" ] && ! head -c 8192 "$bunbin" 2>/dev/null | grep -q 'ld-musl'; then
+	rm -rf /etc/magpie/config/magpie/runtimes/bun
+fi
+
+# --- LuCI pages ------------------------------------------------------------
+# They come in this same package now: clear LuCI's caches so the menu shows
+# them without a reboot.
+rm -f /tmp/luci-indexcache
+rm -rf /tmp/luci-modulecache
+
 # --- service --------------------------------------------------------------
 /etc/init.d/magpie enable 2>/dev/null
 /etc/init.d/magpie restart >/dev/null 2>&1

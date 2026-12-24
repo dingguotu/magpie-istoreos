@@ -114,5 +114,5 @@ func main() {
 		verify(os.Args[2])
 		return
 	}
-	fmt.Println("usage: apkbuilder inspect <file.apk>")
+	fmt.Println("usage: apkbuilder inspect|dump|verify <file.apk> | build <binary> <arch> <out.apk>")
 }

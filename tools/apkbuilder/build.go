@@ -23,6 +23,9 @@ func modeFor(rel string, isDir bool) fs.FileMode {
 	if isDir {
 		return fs.ModeDir | 0o755
 	}
+	if strings.HasPrefix(rel, "usr/libexec/") {
+		return 0o755
+	}
 	switch rel {
 	case "usr/bin/magpie", "usr/bin/magpie-web-url", "etc/init.d/magpie":
 		return 0o755
@@ -32,7 +35,8 @@ func modeFor(rel string, isDir bool) fs.FileMode {
 
 func buildAPK(binary, arch, out, version string) error {
 	exe, _ := os.Executable()
-	filesRoot := filepath.Clean(filepath.Join(filepath.Dir(exe), "..", "..", "package", "files"))
+	root := filepath.Clean(filepath.Join(filepath.Dir(exe), "..", ".."))
+	filesRoot := filepath.Join(root, "package", "files")
 	postinst, err := os.ReadFile(filepath.Join(filepath.Dir(exe), "..", "..", "package", "postinst"))
 	if err != nil {
 		return err
@@ -50,28 +54,41 @@ func buildAPK(binary, arch, out, version string) error {
 		size int64
 	}
 	var ents []ent
-	err = filepath.WalkDir(filesRoot, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, _ := filepath.Rel(filesRoot, p)
-		rel = filepath.ToSlash(rel)
-		if rel == "." {
+	// The LuCI pages ship in this same package: luasrc goes to LuCI's Lua tree,
+	// root to the filesystem as it stands.
+	trees := []struct{ dir, prefix string }{
+		{filesRoot, ""},
+		{filepath.Join(root, "luci-app-magpie", "luasrc"), "usr/lib/lua/luci"},
+		{filepath.Join(root, "luci-app-magpie", "root"), ""},
+	}
+	for _, t := range trees {
+		err = filepath.WalkDir(t.dir, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			rel, _ := filepath.Rel(t.dir, p)
+			rel = filepath.ToSlash(rel)
+			if rel == "." {
+				return nil
+			}
+			name := rel
+			if t.prefix != "" {
+				name = t.prefix + "/" + rel
+			}
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				ents = append(ents, ent{name: name, path: p, dir: true, mode: modeFor(name, true)})
+			} else {
+				ents = append(ents, ent{name: name, path: p, mode: modeFor(name, false), size: info.Size()})
+			}
 			return nil
-		}
-		info, err := d.Info()
+		})
 		if err != nil {
 			return err
 		}
-		if d.IsDir() {
-			ents = append(ents, ent{name: rel, path: p, dir: true, mode: modeFor(rel, true)})
-		} else {
-			ents = append(ents, ent{name: rel, path: p, mode: modeFor(rel, false), size: info.Size()})
-		}
-		return nil
-	})
-	if err != nil {
-		return err
 	}
 
 	bst, err := os.Stat(binary)
@@ -79,6 +96,20 @@ func buildAPK(binary, arch, out, version string) error {
 		return err
 	}
 	ents = append(ents, ent{name: "usr/bin/magpie", path: binary, mode: 0o755, size: bst.Size()})
+
+	// The trees overlap: package/files and luci-app-magpie/root both hold usr,
+	// and the binary names a file a tree may already carry. Keep the first of
+	// each name, and a directory before what goes in it.
+	seen := map[string]bool{}
+	uniq := ents[:0]
+	for _, e := range ents {
+		if seen[e.name] {
+			continue
+		}
+		seen[e.name] = true
+		uniq = append(uniq, e)
+	}
+	ents = uniq
 
 	var files []adb.File
 	var listLines []string
@@ -120,7 +151,10 @@ func buildAPK(binary, arch, out, version string) error {
 		Origin:      "magpie",
 		Maintainer:  "iStoreOS community package",
 		URL:         "https://github.com/yetone/magpie",
-		Depends:     []string{"ca-bundle"},
+		// libstdcpp6 and libgcc1 are what the musl Bun magpie downloads to
+		// run plugins links against; without them it can't start. luci-base
+		// and luci-compat are for the LuCI pages this package carries.
+		Depends: []string{"ca-bundle", "libstdcpp6", "libgcc1", "luci-base", "luci-compat"},
 	}
 	scripts := adb.Scripts{
 		PostInstall:   string(postinst),

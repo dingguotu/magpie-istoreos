@@ -1,6 +1,0 @@
-#!/bin/sh
-# Clear LuCI's caches so the new menu/page shows without a reboot.
-[ -n "${IPKG_INSTROOT}" ] && exit 0
-rm -f /tmp/luci-indexcache
-rm -rf /tmp/luci-modulecache
-exit 0

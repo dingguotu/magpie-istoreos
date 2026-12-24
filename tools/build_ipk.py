@@ -25,6 +25,12 @@ RELEASE = "1"
 # The v0.1.7217 release was published 2026-12-23T13:26:04Z.
 EPOCH = 1798032364
 
+# The LuCI pages ship in this same package: magpie's service and the pages that
+# configure it are one install, not two. luasrc goes to LuCI's Lua tree, root to
+# the filesystem as it stands.
+LUCI = os.path.join(ROOT, "luci-app-magpie")
+LUCI_TREES = [("luasrc", "usr/lib/lua/luci"), ("root", "")]
+
 # README.md and LICENSE live in package/files/usr/share/magpie/ now, so the
 # walk below adds them to both the ipk and the apk.
 EXTRA_FILES = []
@@ -66,8 +72,23 @@ def build_data(arch: str, binary: str, out_path: str) -> int:
         for fn in filenames:
             src = os.path.join(dirpath, fn)
             arc = "./" + (rel + "/" + fn if rel else fn)
-            mode = 0o755 if (arc in ("./usr/bin/magpie", "./usr/bin/magpie-web-url") or "/init.d/" in arc) else 0o644
+            mode = 0o755 if (arc in ("./usr/bin/magpie", "./usr/bin/magpie-web-url")
+                             or "/init.d/" in arc or "/libexec/" in arc) else 0o644
             entries.append((arc, src, mode, False))
+
+    for sub, prefix in LUCI_TREES:
+        top = os.path.join(LUCI, sub)
+        for dirpath, dirnames, filenames in os.walk(top):
+            dirnames.sort()
+            filenames.sort()
+            rel = os.path.relpath(dirpath, top).replace(os.sep, "/")
+            base = prefix if rel == "." else (prefix + "/" + rel if prefix else rel)
+            base = base.strip("/")
+            if base:
+                entries.append(("./" + base + "/", None, 0o755, True))
+            for fn in filenames:
+                arc = (base + "/" + fn) if base else fn
+                entries.append(("./" + arc, os.path.join(dirpath, fn), 0o644, False))
 
     # the release binary
     entries.append(("./usr/bin/magpie", binary, 0o755, False))
