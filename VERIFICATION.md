@@ -25,7 +25,7 @@ separate `luci-app-magpie` package is gone (its sources stay in `luci-app-magpie
 fold them into the one package).
 
 - `.ipk` (24.10): OpenWrt gzip tar: `./debian-binary`, `./data.tar.gz`, `./control.tar.gz`.
-  control: Package `magpie`, Version `0.1.7217-1`, Architecture `x86_64` or `aarch64_cortex-a53`,
+  control: Package `magpie`, Version `0.1.7217-2`, Architecture `x86_64` or `aarch64_cortex-a53`,
   Section `net`, SourceDateEpoch `1798032364`,
   `Depends: ca-bundle, libstdcpp6, libgcc1, luci-base, luci-compat`; conffile `/etc/config/magpie`.
   39 entries (24 dirs, 15 files) in data.tar.gz: `/usr/bin/magpie` 0755 (official sha above),
@@ -35,7 +35,7 @@ fold them into the one package).
   `/usr/lib/lua/luci/view/magpie/{overview,console,providers,groups,usage}.htm`,
   `/usr/share/rpcd/acl.d/luci-app-magpie.json`.
 - `.apk` (25.12): built with `github.com/M0Rf30/pkgformat/apk/adb` v0.4.4 (ADB block byte-identical to apk mkpkg).
-  Info: Version `0.1.7217-r1`, Arch `x86_64` / `aarch64_generic`, License MIT, same Depends.
+  Info: Version `0.1.7217-r2`, Arch `x86_64` / `aarch64_generic`, License MIT, same Depends.
   Has `/lib/apk/packages/magpie.{list,conffiles,conffiles_static}` per OpenWrt package-pack.mk.
   Unsigned → install `apk add --allow-untrusted`.
   `apkbuilder verify` reads all files and hashes: x86 18 files / 119,095,376 bytes OK;
@@ -120,16 +120,16 @@ with the Go toolchain, run `tools/build_ipk.py` twice and `apkbuilder build` twi
 package back with `verify_ipk.py` / `apkbuilder verify`, write `SHA256SUMS.txt`, keep them as run
 artifacts, and `gh release upload --clobber` them onto the tag.
 
-- Run #1 (`workflow_dispatch`, tag `v0.1.7217-1`, upstream `v0.1.7217`): every step succeeded.
+- Run #1 (`workflow_dispatch`, tag `v0.1.7217-2`, upstream `v0.1.7217`): every step succeeded.
 - Release assets after it: the four packages plus `SHA256SUMS.txt`, all `state=uploaded`.
 
 ## Final files — dist/SHA256SUMS.txt (CI build, single package)
 
 ```
-9847183babae9e6acff4a3bcc451d99e3379ffbd1abf829da06be084dcce7011  magpie_0.1.7217-1_aarch64_cortex-a53.ipk
-69e09787e84c005334b72f24ad39146aab2c8e80395b8c154fff090fb3c07d55  magpie_0.1.7217-1_x86_64.ipk
-6ec3a1aa4ae3e973866a5eb2188f4883fc8f31cd19e6899c2e8085f624962073  magpie_0.1.7217-1_aarch64_generic.apk
-02ac22702263b1ddca823503529e3a631efa904b8c587fe0f32f758366cdeec6  magpie_0.1.7217-1_x86_64.apk
+9847183babae9e6acff4a3bcc451d99e3379ffbd1abf829da06be084dcce7011  magpie_0.1.7217-2_aarch64_cortex-a53.ipk
+69e09787e84c005334b72f24ad39146aab2c8e80395b8c154fff090fb3c07d55  magpie_0.1.7217-2_x86_64.ipk
+6ec3a1aa4ae3e973866a5eb2188f4883fc8f31cd19e6899c2e8085f624962073  magpie_0.1.7217-2_aarch64_generic.apk
+02ac22702263b1ddca823503529e3a631efa904b8c587fe0f32f758366cdeec6  magpie_0.1.7217-2_x86_64.apk
 ```
 
 Sizes: ipk x86_64 52,339,168 B / arm64 48,553,417 B; apk x86_64 54,303,020 B / arm64 50,514,412 B.

@@ -11,11 +11,12 @@ LuCI 页面的源码。**它不再单独成包**：`tools/build_ipk.py` 和 `too
 | 路径 | 文件 | 内容 |
 |---|---|---|
 | 概览 | `view/magpie/overview.htm` | 运行状态、版本、供应商就绪数、今日用量、启停/重启 |
-| 控制台 | `view/magpie/console.htm` | iframe 嵌 magpie 自己的 Web UI |
+| 网关 | `view/magpie/gateway.htm` | 网关状态、客户端地址、网关密钥列表 |
 | 供应商 | `view/magpie/providers.htm` | API 供应商与插件供应商状态 |
 | 路由分组 | `view/magpie/groups.htm` | 分组与成员就绪情况 |
 | 用量 | `view/magpie/usage.htm` | 今天/7 天/30 天/全部的调用、Token、花费 |
 | 服务设置 | `model/cbi/magpie.lua` | `/etc/config/magpie` 的 LuCI 表单 |
+| 控制台 | `view/magpie/console.htm` | 一个「在新标签页打开」的链接，指向 magpie 自己的 Web UI |
 
 `controller/magpie.lua` 提供菜单和 `/admin/services/magpie/api` 这个取数端点：magpie 的 Web API
 只认 `magpie_web_<port>` 这个 cookie（Bearer 和 x-api-key 都是 401），LuCI 与它不同源拿不到，所以

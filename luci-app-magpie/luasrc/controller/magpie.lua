@@ -17,6 +17,7 @@ local API = {
 	library = "/api/library",
 	sessions = "/api/sessions",
 	plugins = "/api/plugins",
+	callerkeys = "/api/caller-keys",
 }
 
 -- Service actions the pages may run.
@@ -102,11 +103,12 @@ function index()
 
 	entry({"admin", "services", "magpie"}, alias("admin", "services", "magpie", "overview"), _("Magpie"), 90).dependent = true
 	entry({"admin", "services", "magpie", "overview"}, template("magpie/overview"), _("概览"), 1, true)
-	entry({"admin", "services", "magpie", "console"}, template("magpie/console"), _("控制台"), 2, true)
+	entry({"admin", "services", "magpie", "gateway"}, template("magpie/gateway"), _("网关"), 2, true)
 	entry({"admin", "services", "magpie", "providers"}, template("magpie/providers"), _("供应商"), 3, true)
 	entry({"admin", "services", "magpie", "groups"}, template("magpie/groups"), _("路由分组"), 4, true)
 	entry({"admin", "services", "magpie", "usage"}, template("magpie/usage"), _("用量"), 5, true)
 	entry({"admin", "services", "magpie", "settings"}, cbi("magpie"), _("服务设置"), 6, true)
+	entry({"admin", "services", "magpie", "console"}, template("magpie/console"), _("控制台"), 7, true)
 	entry({"admin", "services", "magpie", "api"}, call("api"), nil).leaf = true
 end
 

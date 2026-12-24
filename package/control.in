@@ -1,5 +1,5 @@
 Package: magpie
-Version: 0.1.7217-1
+Version: 0.1.7217-2
 Depends: ca-bundle, libstdcpp6, libgcc1, luci-base, luci-compat
 Source: https://github.com/yetone/magpie
 SourceName: magpie

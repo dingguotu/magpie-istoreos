@@ -5,7 +5,7 @@ iStoreOS 的 `.ipk`（24.10，opkg）和 `.apk`（25.12，apk）。**一个包�
 LuCI 页面都在同一个包里；没有改官方二进制。
 
 - 上游：`v0.1.7217`（官方 `magpie-cli-linux-amd64` / `magpie-cli-linux-arm64`，MIT）
-- 包版本：ipk `0.1.7217-1`；apk `0.1.7217-r1`
+- 包版本：ipk `0.1.7217-2`；apk `0.1.7217-r2`
 - iStoreOS 24.10 用 `opkg` 装 `.ipk`；25.12 起换 `apk` 装 `.apk`，两种不能互装
 - 文件都在 `dist/`，SHA-256 在 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt)
 
@@ -13,42 +13,43 @@ LuCI 页面都在同一个包里；没有改官方二进制。
 
 | 固件 | x86_64 | aarch64 |
 |---|---|---|
-| iStoreOS 24.10（opkg） | `magpie_0.1.7217-1_x86_64.ipk` | `magpie_0.1.7217-1_aarch64_cortex-a53.ipk` |
-| iStoreOS 25.12（apk） | `magpie_0.1.7217-1_x86_64.apk` | `magpie_0.1.7217-1_aarch64_generic.apk` |
+| iStoreOS 24.10（opkg） | `magpie_0.1.7217-2_x86_64.ipk` | `magpie_0.1.7217-2_aarch64_cortex-a53.ipk` |
+| iStoreOS 25.12（apk） | `magpie_0.1.7217-2_x86_64.apk` | `magpie_0.1.7217-2_aarch64_generic.apk` |
 
-装完在 LuCI 里：**服务 → Magpie**，六页：
+装完在 LuCI 里：**服务 → Magpie**，七页：
 
 | 页面 | 内容 |
 |---|---|
 | 概览 | 服务状态与版本、供应商就绪情况、今日用量、一键启停/重启 |
-| 控制台 | 内嵌 magpie 自己的 Web UI（完整功能） |
+| 网关 | 网关状态、客户端地址、网关密钥（caller key）列表 |
 | 供应商 | API 供应商与插件供应商的状态、密钥是否已设、模型数 |
 | 路由分组 | 每个分组的成员与是否就绪 |
 | 用量 | 今天/7 天/30 天/全部：调用、Token、花费，按供应商和模型分列 |
 | 服务设置 | `/etc/config/magpie` 的表单（启停、监听地址、Web 密钥、自动更新） |
+| 控制台 | 一个链接，在新标签页打开 magpie 自己的 Web UI（不嵌入 LuCI） |
 
-概览/供应商/分组/用量这四页读的是 magpie 自己的 Web API：magpie 的 Web UI 只认 `magpie_web_<port>` 这个
+概览/网关/供应商/分组/用量这五页读的是 magpie 自己的 Web API：magpie 的 Web UI 只认 `magpie_web_<port>` 这个
 cookie（Bearer / x-api-key 都是 401），LuCI 与它不同源拿不到，所以由路由器本机带头请求
 `127.0.0.1:3430`，密钥直接用 `/etc/config/magpie` 里的 `web_key`。Web UI 里能改的东西（密钥、登录、
-路由策略）仍在控制台里改，LuCI 负责看得见、调得动服务。
+路由策略）在控制台里改，LuCI 负责看得见、调得动服务。
 
 ## 安装
 
 ### iStoreOS 24.10（opkg）
 
 ```sh
-scp magpie_0.1.7217-1_x86_64.ipk root@192.168.x.x:/tmp/
+scp magpie_0.1.7217-2_x86_64.ipk root@192.168.x.x:/tmp/
 # 在路由器上：
 opkg update
-opkg install /tmp/magpie_0.1.7217-1_x86_64.ipk
+opkg install /tmp/magpie_0.1.7217-2_x86_64.ipk
 ```
 
 ### iStoreOS 25.12（apk）
 
 ```sh
-scp magpie_0.1.7217-1_x86_64.apk root@192.168.x.x:/tmp/
+scp magpie_0.1.7217-2_x86_64.apk root@192.168.x.x:/tmp/
 # 在路由器上：
-apk add --allow-untrusted /tmp/magpie_0.1.7217-1_x86_64.apk
+apk add --allow-untrusted /tmp/magpie_0.1.7217-2_x86_64.apk
 ```
 
 apk 包没签 iStoreOS 的私钥，所以要 `--allow-untrusted`。也可以走 LuCI 的「系统 → 软件包 → 上传软件包」
@@ -59,7 +60,7 @@ apk 包没签 iStoreOS 的私钥，所以要 `--allow-untrusted`。也可以走 
 
 ```sh
 opkg remove luci-app-magpie
-opkg install --force-reinstall /tmp/magpie_0.1.7217-1_x86_64.ipk
+opkg install --force-reinstall /tmp/magpie_0.1.7217-2_x86_64.ipk
 ```
 
 安装脚本会自动：生成一个随机 Web 管理密钥 → 清 LuCI 缓存（菜单立刻出现）→ 建 musl 别名 →
@@ -178,9 +179,9 @@ base=https://github.com/yetone/magpie-releases/releases/download/v0.1.7217
 curl -fSLO "$base/magpie-cli-linux-amd64" -O "$base/SHA256SUMS" && cd ..
 (cd dl && grep -E '  magpie-cli-linux-amd64$' SHA256SUMS | sha256sum -c)
 
-python tools/build_ipk.py dl/magpie-cli-linux-amd64 x86_64 dist/magpie_0.1.7217-1_x86_64.ipk
+python tools/build_ipk.py dl/magpie-cli-linux-amd64 x86_64 dist/magpie_0.1.7217-2_x86_64.ipk
 (cd tools/apkbuilder && go build -o apkbuilder .)
-tools/apkbuilder/apkbuilder build dl/magpie-cli-linux-amd64 x86_64 dist/magpie_0.1.7217-1_x86_64.apk
+tools/apkbuilder/apkbuilder build dl/magpie-cli-linux-amd64 x86_64 dist/magpie_0.1.7217-2_x86_64.apk
 ```
 
 **本机重建出来的包 SHA-256 会和 Release 上的不同**：那是 gzip 压缩层不同（本机 zlib 版本与 CI

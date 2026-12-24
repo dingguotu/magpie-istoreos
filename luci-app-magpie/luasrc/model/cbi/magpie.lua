@@ -3,7 +3,7 @@
 local m, s, o
 
 m = Map("magpie", translate("Magpie"),
-	translate("Magpie 把所有已付费的 AI 订阅和 API 计划汇成一个池，通过本地网关供任意 AI Agent 使用。这里是 magpie 服务的设置；完整的控制台（Providers / Gateway / Usage 等）在“控制台”标签页里。"))
+	translate("Magpie 把所有已付费的 AI 订阅和 API 计划汇成一个池，通过本地网关供任意 AI Agent 使用。这里是 magpie 服务的设置；完整的控制台（Providers / Gateway / Usage 等）在「控制台」页的链接里，会在新标签页打开 magpie 自己的 Web UI。"))
 
 s = m:section(NamedSection, "main", "magpie", translate("服务设置"))
 s.addremove = false

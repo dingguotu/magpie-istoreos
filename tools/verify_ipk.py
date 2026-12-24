@@ -21,7 +21,7 @@ def main(path):
     print("--- control ---")
     print(ctrl)
     print("---------------")
-    for f in ("Package: magpie", "Version: 0.1.7217-1", "Architecture: ", "Description:", "Depends: ca-bundle"):
+    for f in ("Package: magpie", "Version: 0.1.7217-2", "Architecture: ", "Description:", "Depends: ca-bundle"):
         assert f in ctrl, "missing field " + f
     assert ctl.extractfile("./conffiles").read().decode().split() == ["/etc/config/magpie"]
     assert "./conffiles" in ctl.getnames()

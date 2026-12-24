@@ -15,7 +15,7 @@
     `META_LUCI_ENTRY:=/cgi-bin/luci/admin/services/magpie`
   - 分支 head：`dingguotu/openwrt-app-meta:add-app-meta-magpie` @ `aeec269`
 - 个人仓库：<https://github.com/dingguotu/magpie-istoreos>
-  - [Release v0.1.7217-1](https://github.com/dingguotu/magpie-istoreos/releases/tag/v0.1.7217-1)：
+  - [Release v0.1.7217-2](https://github.com/dingguotu/magpie-istoreos/releases/tag/v0.1.7217-2)：
     4 个包 + `SHA256SUMS.txt`，由 GitHub Actions 构建并上传
 - 状态：PR open，等官方 review / merge。
 
@@ -44,10 +44,10 @@
 ## 本次提交的文件（单包版）
 
 istore-repo（4 个包，每台机器只装其中一个）：
-- `bin/packages/x86_64/nas/magpie_0.1.7217-1_x86_64.ipk`
-- `bin/packages/aarch64_cortex-a53/nas/magpie_0.1.7217-1_aarch64_cortex-a53.ipk`
-- `bin/apks/x86_64/nas/magpie-0.1.7217-r1.apk`
-- `bin/apks/aarch64_generic/nas/magpie-0.1.7217-r1.apk`
+- `bin/packages/x86_64/nas/magpie_0.1.7217-2_x86_64.ipk`
+- `bin/packages/aarch64_cortex-a53/nas/magpie_0.1.7217-2_aarch64_cortex-a53.ipk`
+- `bin/apks/x86_64/nas/magpie-0.1.7217-r2.apk`
+- `bin/apks/aarch64_generic/nas/magpie-0.1.7217-r2.apk`
 
 openwrt-app-meta：
 - `applications/app-meta-magpie/Makefile`

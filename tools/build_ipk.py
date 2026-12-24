@@ -21,7 +21,7 @@ POSTINST = os.path.join(ROOT, "package", "postinst")
 PRERM = os.path.join(ROOT, "package", "prerm")
 
 VERSION = "0.1.7217"
-RELEASE = "1"
+RELEASE = "2"
 # The v0.1.7217 release was published 2026-12-23T13:26:04Z.
 EPOCH = 1798032364
 

@@ -16,7 +16,7 @@ import (
 
 const (
 	apkDesc = "All your AI plans, one pool. Any agent. magpie puts every AI plan you pay for behind one local gateway (OpenAI Chat, OpenAI Responses, Anthropic Messages, Gemini) that any agent can use. This is the official terminal (nogui) Linux build with its browser UI, packaged for iStoreOS."
-	apkVer  = "0.1.7217-r1"
+	apkVer  = "0.1.7217-r2"
 )
 
 func modeFor(rel string, isDir bool) fs.FileMode {
