@@ -1,0 +1,161 @@
+name: Packages
+
+# Builds the four packages from the official upstream binary and puts them on a
+# release. Nothing is built on a developer's machine: the upstream download, the
+# build and the upload all happen here, so a release can be reproduced from
+# source and no one has to push 190 MB over their own link.
+#
+# Push a tag (v0.1.7217-1) to publish that release; or run it by hand from the
+# Actions tab and name the upstream release (v0.1.7217) and, optionally, the tag
+# to publish. With no tag it only builds, and the packages are in the run's
+# artifacts.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      upstream:
+        description: 'Upstream magpie release to package (v0.1.7217). Empty: taken from the tag.'
+        required: false
+        default: ''
+      tag:
+        description: 'Release tag to publish to (v0.1.7217-1). Empty: build only, no release.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the versions
+        id: v
+        run: |
+          set -euo pipefail
+          tag='${{ inputs.tag }}'
+          upstream='${{ inputs.upstream }}'
+          if [ -z "$tag" ] && [ "${GITHUB_REF_TYPE}" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+          if [ -z "$upstream" ]; then
+            upstream="$(printf '%s' "$tag" | sed -E 's/-[0-9]+$//')"
+          fi
+          if [ -z "$upstream" ]; then
+            echo 'no upstream release: name one with the upstream input' >&2
+            exit 1
+          fi
+          version="$(sed -n 's/^Version: *\([0-9][0-9.]*\)-[0-9][0-9]*.*$/\1/p' package/control.in | head -n 1)"
+          release="$(sed -n 's/^Version: *[0-9][0-9.]*-\([0-9][0-9]*\).*$/\1/p' package/control.in | head -n 1)"
+          if [ -z "$version" ] || [ -z "$release" ]; then
+            echo 'cannot read the version from package/control.in' >&2
+            exit 1
+          fi
+          {
+            echo "tag=$tag"
+            echo "upstream=$upstream"
+            echo "version=$version"
+            echo "release=$release"
+          } >> "$GITHUB_OUTPUT"
+          echo "upstream=$upstream  package=$version-$release  release tag=${tag:-(none)}"
+
+      - name: Download the official binaries
+        env:
+          UPSTREAM: ${{ steps.v.outputs.upstream }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl
+          base="https://github.com/yetone/magpie-releases/releases/download/$UPSTREAM"
+          for name in magpie-cli-linux-amd64 magpie-cli-linux-arm64 SHA256SUMS; do
+            echo "downloading $name"
+            curl -fSL --retry 5 --retry-delay 5 --retry-all-errors \
+              -o "dl/$name" "$base/$name"
+          done
+          ls -l dl
+
+      - name: Check the official checksums
+        run: |
+          set -euo pipefail
+          cd dl
+          grep -E '  magpie-cli-linux-(amd64|arm64)$' SHA256SUMS > wanted.txt
+          cat wanted.txt
+          sha256sum -c wanted.txt
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/apkbuilder/go.mod
+          cache: false
+
+      - name: Build the apk builder
+        run: |
+          set -euo pipefail
+          cd tools/apkbuilder
+          go build -o apkbuilder .
+
+      - name: Build the four packages
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          RELEASE: ${{ steps.v.outputs.release }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          python3 tools/build_ipk.py dl/magpie-cli-linux-amd64 x86_64 \
+            "dist/magpie_${VERSION}-${RELEASE}_x86_64.ipk"
+          python3 tools/build_ipk.py dl/magpie-cli-linux-arm64 aarch64_cortex-a53 \
+            "dist/magpie_${VERSION}-${RELEASE}_aarch64_cortex-a53.ipk"
+          tools/apkbuilder/apkbuilder build dl/magpie-cli-linux-amd64 x86_64 \
+            "dist/magpie_${VERSION}-${RELEASE}_x86_64.apk"
+          tools/apkbuilder/apkbuilder build dl/magpie-cli-linux-arm64 aarch64_generic \
+            "dist/magpie_${VERSION}-${RELEASE}_aarch64_generic.apk"
+          ls -l dist
+
+      - name: Read the packages back
+        run: |
+          set -euo pipefail
+          for f in dist/*.ipk; do
+            python3 tools/verify_ipk.py "$f"
+          done
+          for f in dist/*.apk; do
+            tools/apkbuilder/apkbuilder verify "$f"
+          done
+
+      - name: Write SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum *.ipk *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Keep the packages for the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ steps.v.outputs.version }}-${{ steps.v.outputs.release }}
+          path: |
+            dist/*.ipk
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: steps.v.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.v.outputs.tag }}
+          UPSTREAM: ${{ steps.v.outputs.upstream }}
+          VERSION: ${{ steps.v.outputs.version }}
+          RELEASE: ${{ steps.v.outputs.release }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --notes \
+              "iStoreOS packages for magpie $UPSTREAM (package version $VERSION-$RELEASE), built from source in this repository. Install one of the four: .ipk on iStoreOS 24.10 (opkg), .apk on 25.12 (apk). Check them with SHA256SUMS.txt; README.md says what is in them and how to install."
+          fi
+          # --clobber replaces an asset of the same name, so a re-run does not fail
+          # with 422 on the name already being there.
+          gh release upload "$TAG" dist/*.ipk dist/*.apk dist/SHA256SUMS.txt --clobber
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name)  \(.size)"'
