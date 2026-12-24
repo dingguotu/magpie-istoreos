@@ -1,0 +1,99 @@
+name: Sync magpie packages
+
+# Puts the packages of a magpie-istoreos release onto this fork's iStore
+# submission branch. This file lives on main, not on the submission branch, so
+# the pull request stays package files only.
+#
+# Everything happens inside GitHub: the release's assets are downloaded here and
+# committed here, so nothing large is pushed over a home link.
+#
+# Run it by hand from the Actions tab.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag in dingguotu/magpie-istoreos'
+        required: true
+        default: 'v0.1.7217-1'
+      branch:
+        description: 'Branch the packages are committed to'
+        required: true
+        default: 'add-magpie-0.1.7217'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+          path: repo
+          filter: blob:none
+          sparse-checkout: |
+            bin/packages/x86_64/nas
+            bin/packages/aarch64_cortex-a53/nas
+            bin/apks/x86_64/nas
+            bin/apks/aarch64_generic/nas
+            bin/packages/all/nas_luci
+            bin/apks/all/nas_luci
+
+      - name: Take the packages from the release
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          cd repo
+          base="https://github.com/dingguotu/magpie-istoreos/releases/download/$TAG"
+
+          curl -fSL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/sums.txt "$base/SHA256SUMS.txt"
+          cat /tmp/sums.txt
+
+          ipk_x86=$(awk '/_x86_64\.ipk$/ {print $2}' /tmp/sums.txt)
+          ipk_arm=$(awk '/_aarch64_cortex-a53\.ipk$/ {print $2}' /tmp/sums.txt)
+          apk_x86=$(awk '/_x86_64\.apk$/ {print $2}' /tmp/sums.txt)
+          apk_arm=$(awk '/_aarch64_generic\.apk$/ {print $2}' /tmp/sums.txt)
+          for n in "$ipk_x86" "$ipk_arm" "$apk_x86" "$apk_arm"; do
+            if [ -z "$n" ]; then
+              echo "SHA256SUMS.txt does not name all four packages" >&2
+              exit 1
+            fi
+          done
+
+          # magpie_0.1.7217-1_x86_64.apk -> magpie-0.1.7217-r1.apk: an apk's name
+          # carries no architecture, because its folder says it.
+          apk_name() {
+            printf '%s' "$1" | sed -E 's/^magpie_([0-9][0-9.]*)-([0-9]+)_.*\.apk$/magpie-\1-r\2.apk/'
+          }
+          apk_x86_name=$(apk_name "$apk_x86")
+          apk_arm_name=$(apk_name "$apk_arm")
+
+          fetch() {
+            curl -fSL --retry 5 --retry-all-errors --retry-delay 3 -o "$2" "$base/$1"
+            echo "fetched $1 -> $2 ($(stat -c%s "$2") bytes)"
+          }
+          fetch "$ipk_x86" "bin/packages/x86_64/nas/$ipk_x86"
+          fetch "$ipk_arm" "bin/packages/aarch64_cortex-a53/nas/$ipk_arm"
+          fetch "$apk_x86" "bin/apks/x86_64/nas/$apk_x86_name"
+          fetch "$apk_arm" "bin/apks/aarch64_generic/nas/$apk_arm_name"
+
+          # The LuCI pages ship inside the magpie package now, so the two
+          # packages that carried them alone have no place here any more.
+          git rm -q --ignore-unmatch "bin/packages/all/nas_luci/luci-app-magpie_0.1.7217-1_all.ipk" "bin/apks/all/nas_luci/luci-app-magpie-0.1.7217-r1.apk"
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "bin/packages/x86_64/nas/$ipk_x86" "bin/packages/aarch64_cortex-a53/nas/$ipk_arm" "bin/apks/x86_64/nas/$apk_x86_name" "bin/apks/aarch64_generic/nas/$apk_arm_name"
+
+          if git diff --cached --quiet; then
+            echo 'already up to date'
+            exit 0
+          fi
+
+          git commit -q -m "magpie $TAG: four packages, the LuCI pages inside them" -m "The pages used to be a package of their own; they are built into the magpie package now, so one install is the service and the pages."
+          git push
+          git --no-pager log --oneline -1
+          git --no-pager show --stat --oneline HEAD | head -n 12

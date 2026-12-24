@@ -147,7 +147,20 @@ magpie 更新很快（一天好几个版本），**不需要改我们这个壳**
 - 25.12 `.apk`：apk-tools 3 的 ADB 容器，`Arch: x86_64` / `aarch64_generic`，同样的依赖。
   按 OpenWrt `package-pack.mk` 的约定，包里还有 `/lib/apk/packages/magpie.{list,conffiles,conffiles_static}`。
 
-## 校验与重新构建
+## 由 GitHub Actions 构建与发布
+
+包不由本机打包上传：`.github/workflows/packages.yml` 在 GitHub 上完成全部步骤——下载官方二进制、
+按官方 `SHA256SUMS` 校验、建 apkbuilder、生成 4 个包、逐个回读校验、写 `SHA256SUMS.txt`，
+最后挂到 Release 上。这样不必把 190 MB 从家用网络推上去，产物也能从源码复现。
+
+- 发新版：改 `package/control.in` 的 `Version`，推一个 `v<上游版本>-<打包序号>` 的 tag，
+  workflow 自动构建并创建（或覆盖同名资产的）Release。
+- 手动跑：Actions → Packages → Run workflow，填上游版本（`v0.1.7217`）和要发布的 tag；
+  tag 留空则只构建，产物在本次运行的 artifacts 里。
+- 上游二进制取自 `https://github.com/yetone/magpie-releases/releases/download/<版本>/`，
+  下载后按该 Release 的 `SHA256SUMS` 逐字节校验。
+
+## 校验与本机复现
 
 - 官方 `SHA256SUMS`（v0.1.7217）：`magpie-cli-linux-amd64` = `7b051676...d02ab45b`，
   `magpie-cli-linux-arm64` = `4ad29292...f2b3b3a5`；4 个包的 `/usr/bin/magpie` 与官方文件逐字节一致。
@@ -155,14 +168,24 @@ magpie 更新很快（一天好几个版本），**不需要改我们这个壳**
   在 iStoreOS 的 musl 用户空间可直接跑。
 - `.apk` 用 `github.com/M0Rf30/pkgformat/apk/adb` 生成并重新读过逐文件校验（见 `VERIFICATION.md`）。
 - LuCI 文件的来源在 `luci-app-magpie/`（`luasrc/` → `/usr/lib/lua/luci`，`root/` → `/`），
-  由下面两个脚本打进同一个包。
+  由 `tools/build_ipk.py` 和 `tools/apkbuilder` 打进同一个包。
+
+本机复现（`dist/` 里的文件就是 Release 上那 4 个，SHA-256 一致）：
 
 ```sh
+mkdir -p dl && cd dl
+base=https://github.com/yetone/magpie-releases/releases/download/v0.1.7217
+curl -fSLO "$base/magpie-cli-linux-amd64" -O "$base/SHA256SUMS" && cd ..
+(cd dl && grep -E '  magpie-cli-linux-amd64$' SHA256SUMS | sha256sum -c)
+
 python tools/build_ipk.py dl/magpie-cli-linux-amd64 x86_64 dist/magpie_0.1.7217-1_x86_64.ipk
-python tools/build_ipk.py dl/magpie-cli-linux-arm64 aarch64_cortex-a53 dist/magpie_0.1.7217-1_aarch64_cortex-a53.ipk
-tools/apkbuilder/apkbuilder.exe build dl/magpie-cli-linux-amd64 x86_64 dist/magpie_0.1.7217-1_x86_64.apk
-tools/apkbuilder/apkbuilder.exe build dl/magpie-cli-linux-arm64 aarch64_generic dist/magpie_0.1.7217-1_aarch64_generic.apk
+(cd tools/apkbuilder && go build -o apkbuilder .)
+tools/apkbuilder/apkbuilder build dl/magpie-cli-linux-amd64 x86_64 dist/magpie_0.1.7217-1_x86_64.apk
 ```
+
+**本机重建出来的包 SHA-256 会和 Release 上的不同**：那是 gzip 压缩层不同（本机 zlib 版本与 CI
+runner 不同），不是内容不同。解包后 39 个条目、权限与 `control`（含 `Depends`）逐字节一致，
+包内 `/usr/bin/magpie` 的 SHA-256 也等于官方那个。要一字不差就取 Release 上的文件。
 
 iStore 商店上架情况见 [`ISTORE-STORE.md`](ISTORE-STORE.md)，详细校验记录见 [`VERIFICATION.md`](VERIFICATION.md)。
 本包是社区重打包，不是 magpie 官方发布。端口冲突改配置即可。

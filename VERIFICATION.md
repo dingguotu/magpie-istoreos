@@ -109,16 +109,48 @@ Two defects found on the router and fixed in the controller before the final bui
 
 Both were confirmed on the router: the page then read `● 运行中 · 0.1.7217 · serve · pid …`.
 
-## Final files — dist/SHA256SUMS.txt (single package, LuCI pages included)
+## Built and published by GitHub Actions
+
+The packages are no longer built on one machine and uploaded by hand: pushing 190 MB over a home
+link kept stalling, and a release built that way cannot be reproduced.
+
+`.github/workflows/packages.yml` does it all on GitHub: download `magpie-cli-linux-{amd64,arm64}`
+and `SHA256SUMS` from `yetone/magpie-releases`, check them with `sha256sum -c`, build `apkbuilder`
+with the Go toolchain, run `tools/build_ipk.py` twice and `apkbuilder build` twice, read every
+package back with `verify_ipk.py` / `apkbuilder verify`, write `SHA256SUMS.txt`, keep them as run
+artifacts, and `gh release upload --clobber` them onto the tag.
+
+- Run #1 (`workflow_dispatch`, tag `v0.1.7217-1`, upstream `v0.1.7217`): every step succeeded.
+- Release assets after it: the four packages plus `SHA256SUMS.txt`, all `state=uploaded`.
+
+## Final files — dist/SHA256SUMS.txt (CI build, single package)
 
 ```
-d15ae5eaea8a35056504b794a8eb00716194e9bb8c041922b379c151097829b3  magpie_0.1.7217-1_aarch64_cortex-a53.ipk
-2f7b758c51cbb843107cd2278250d8c1ada5130fcafb58a632362f56aa5c4892  magpie_0.1.7217-1_aarch64_generic.apk
-be10d5be55ab61f9e4ef0de7d72b95854eb6de72d6702b000435a2281bb741ef  magpie_0.1.7217-1_x86_64.apk
-3337e2035099adf20d1c92ffced2ee6347d054e7bf879e9aef8416470f1bb7c9  magpie_0.1.7217-1_x86_64.ipk
+9847183babae9e6acff4a3bcc451d99e3379ffbd1abf829da06be084dcce7011  magpie_0.1.7217-1_aarch64_cortex-a53.ipk
+69e09787e84c005334b72f24ad39146aab2c8e80395b8c154fff090fb3c07d55  magpie_0.1.7217-1_x86_64.ipk
+6ec3a1aa4ae3e973866a5eb2188f4883fc8f31cd19e6899c2e8085f624962073  magpie_0.1.7217-1_aarch64_generic.apk
+02ac22702263b1ddca823503529e3a631efa904b8c587fe0f32f758366cdeec6  magpie_0.1.7217-1_x86_64.apk
 ```
 
-Sizes: ipk x86_64 52,335,247 B / arm64 48,462,663 B; apk x86_64 54,334,209 B / arm64 50,529,732 B.
+Sizes: ipk x86_64 52,339,168 B / arm64 48,553,417 B; apk x86_64 54,303,020 B / arm64 50,514,412 B.
 
-The x86_64 ipk above is the one running on the router. The aarch64 packages carry the same files
-and pass `verify_ipk.py` / `apkbuilder verify`, but no aarch64 device was available to install them.
+`dist/` holds exactly these files, downloaded from the release, so the hashes match the published
+`SHA256SUMS.txt` character for character.
+
+### A local rebuild has other hashes, with the same contents
+
+Building the same sources on this Windows machine gives different SHA-256s (x86_64 ipk:
+`3337e203…`, 52,335,247 B) because the gzip layer differs — this host's zlib (1.3.1.zlib-ng) is not
+the runner's. Unpacking both archives showed the packages are the same:
+
+- `data.tar.gz`: 39 entries in each, no name only in one of them, and every entry's type, mode,
+  size and content SHA-256 equal.
+- `control.tar.gz`: `control` (with `Depends: ca-bundle, libstdcpp6, libgcc1, luci-base,
+  luci-compat`), `conffiles`, `postinst`, `prerm` all byte-identical.
+
+So take the release's files (or the run's artifacts) when you want the published bytes; a local
+rebuild is for checking that the sources still produce that package.
+
+The x86_64 ipk on the router was an earlier local build of the same sources; the router test below
+therefore covers the code, not the CI bytes. The aarch64 packages carry the same files and pass
+`verify_ipk.py` / `apkbuilder verify`, but no aarch64 device was available to install them.

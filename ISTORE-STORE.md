@@ -2,28 +2,33 @@
 
 ## 当前状态
 
-- PR：[istoreos/istore-repo #902](https://github.com/istoreos/istore-repo/pull/902)（base `pending`，open，`PR Validate` 通过）
-  - 提交的是**两包版**（4 个主包 + `luci-app-magpie` 的 ipk/apk，`bin/.../all/nas_luci/`），需要改成单包版，见下节
-  - 主包 init 已启用官方 CLI 的自动更新（`auto_update=1`）
-- PR：[istoreos/openwrt-app-meta #784](https://github.com/istoreos/openwrt-app-meta/pull/784)（base `main`，open，`PR Validate` 通过）
+两个 PR 都已换成单包版，等官方 review / merge。
+
+- PR：[istoreos/istore-repo #902](https://github.com/istoreos/istore-repo/pull/902)（base `pending`，open）
+  - **4 个文件，全是包**：`bin/packages/{x86_64,aarch64_cortex-a53}/nas/` 的两个 ipk 与
+    `bin/apks/{x86_64,aarch64_generic}/nas/` 的两个 apk
+  - 先前那两个独立的 `luci-app-magpie` 包已删掉：页面并入主包，装一个就有服务和页面
+  - 分支 head：`dingguotu/istore-repo:add-magpie-0.1.7217` @ `bc42cea`
+- PR：[istoreos/openwrt-app-meta #784](https://github.com/istoreos/openwrt-app-meta/pull/784)（base `main`，open）
   - `applications/app-meta-magpie/{Makefile,logo.png,entry.sh}`
-  - `META_DEPENDS:=+magpie +luci-app-magpie`，`META_LUCI_ENTRY:=/cgi-bin/luci/admin/services/magpie`
+  - `META_DEPENDS:=+magpie`（去掉了 `+luci-app-magpie`），
+    `META_LUCI_ENTRY:=/cgi-bin/luci/admin/services/magpie`
+  - 分支 head：`dingguotu/openwrt-app-meta:add-app-meta-magpie` @ `aeec269`
 - 个人仓库：<https://github.com/dingguotu/magpie-istoreos>
-  - [Release v0.1.7217-1](https://github.com/dingguotu/magpie-istoreos/releases/tag/v0.1.7217-1)：**旧的两包版**，需要按单包版重发
-- fork 分支：`dingguotu/istore-repo:add-magpie-0.1.7217`、`dingguotu/openwrt-app-meta:add-app-meta-magpie`
+  - [Release v0.1.7217-1](https://github.com/dingguotu/magpie-istoreos/releases/tag/v0.1.7217-1)：
+    4 个包 + `SHA256SUMS.txt`，由 GitHub Actions 构建并上传
 - 状态：PR open，等官方 review / merge。
 
-## 改成单包后要改的地方
+## 这条路怎么更新的（都不经本机上传大文件）
 
-服务和 LuCI 页面现在是**一个包**（`magpie`，`Depends` 已带 `luci-base, luci-compat`），
-`luci-app-magpie` 不再单独成包。因此：
+- **主包**：`.github/workflows/packages.yml` 在 GitHub 上完成下载上游、校验、打包、回读校验，
+  再把 4 个包挂到 Release。本机只推了几 MB 的源码。
+- **istore-repo 的包**：fork 的 `main` 上有一份 `.github/workflows/sync-magpie.yml`。它不在 PR
+  分支里，所以 PR 的文件列表保持干净；手动跑一次，它从 Release 取 4 个包、`git rm` 掉旧的
+  `luci-app-magpie` 两个文件，提交到 `add-magpie-0.1.7217`。
+- **openwrt-app-meta**：`META_DEPENDS` 一行用 API 直接改在分支上。
 
-- istore-repo：删掉 `bin/packages/all/nas_luci/` 与 `bin/apks/all/nas_luci/` 两个文件，只交 4 个主包
-  （这 4 个包已换成带页面的版本）。
-- openwrt-app-meta：`META_DEPENDS:=+magpie`（去掉 `+luci-app-magpie`），`META_LUCI_ENTRY` 不变。
-- 个人仓库 Release：4 个包 + `SHA256SUMS.txt` + `README.md`，替换掉原来 6 个包的资产。
-
-本地候选在 `istore-submission/`，最终产物在 `dist/`。
+这样避开了本机往 GitHub 推 190 MB——家用网络那条链路一直断。
 
 ## iStore 的规则（来自官方仓库 README）
 
@@ -38,13 +43,15 @@
 
 ## 本次提交的文件（单包版）
 
-主包（istore-repo）：
+istore-repo（4 个包，每台机器只装其中一个）：
 - `bin/packages/x86_64/nas/magpie_0.1.7217-1_x86_64.ipk`
 - `bin/packages/aarch64_cortex-a53/nas/magpie_0.1.7217-1_aarch64_cortex-a53.ipk`
 - `bin/apks/x86_64/nas/magpie-0.1.7217-r1.apk`
 - `bin/apks/aarch64_generic/nas/magpie-0.1.7217-r1.apk`
 
-元数据（openwrt-app-meta）：
+openwrt-app-meta：
 - `applications/app-meta-magpie/Makefile`
 - `applications/app-meta-magpie/logo.png`
 - `applications/app-meta-magpie/entry.sh`
+
+本地候选在 `istore-submission/`（含那份 sync workflow 的副本），最终产物在 `dist/`。
