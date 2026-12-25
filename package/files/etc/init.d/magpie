@@ -41,6 +41,15 @@ start_service() {
 	export MAGPIE_ADDR="$gateway_addr"
 	[ -n "$web_key" ] && export MAGPIE_WEB_KEY="$web_key"
 
+	# Use a Bun that the iStoreOS mise runtime already has (mise-istore use
+	# -g bun@1.5.0), instead of magpie downloading another copy into
+	# /etc/magpie on the system disk.  magpie reads $MAGPIE_BUN in
+	# internal/plugin/bun.go and skips its own download when it is set.
+	if [ -z "$MAGPIE_BUN" ] && [ -x /usr/sbin/mise-istore ]; then
+		mise_bun="$(/usr/sbin/mise-istore which bun 2>/dev/null | tail -n 1)"
+		[ -n "$mise_bun" ] && [ -x "$mise_bun" ] && export MAGPIE_BUN="$mise_bun"
+	fi
+
 	# Follow the official CLI's own updater (it replaces /usr/bin/magpie with
 	# the official release; nothing is rebuilt by this package).
 	if [ "$auto_update" = "1" ]; then
@@ -61,6 +70,7 @@ start_service() {
 		XDG_STATE_HOME=/etc/magpie/state \
 		MAGPIE_ADDR="$gateway_addr"
 	[ -n "$web_key" ] && procd_append_param env MAGPIE_WEB_KEY="$web_key"
+	[ -n "$MAGPIE_BUN" ] && procd_append_param env MAGPIE_BUN="$MAGPIE_BUN"
 	procd_set_param respawn 3600 5 5
 	procd_set_param file /etc/config/magpie
 	procd_set_param stdout 1

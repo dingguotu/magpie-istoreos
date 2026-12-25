@@ -109,6 +109,9 @@ config magpie 'main'
 之后再 `magpie plugin add <名字>`，magpie 会自己下 `bun-linux-<arch>-musl-*`（约 145 MB，
 校验和由 magpie 源码内置），不需要把 Bun 打进包。
 
+Bun 也可以用 iStoreOS 的 mise 运行时：`mise-istore use -g bun@1.5.0` 装到 /mnt 的 runtime_dir 后，
+`etc/init.d/magpie` 会用 `mise-istore which bun` 找到它并 export `MAGPIE_BUN`，magpie 就不再自己
+往 /etc/magpie 下载。源码已提交到 istoreos/istoreos-app-hub 的 apps/magpie（PR #9）。
 Bun 需要 `libstdcpp6` 和 `libgcc1`，这两个是包的依赖，opkg/apk 会自动装。插件装好后登录：
 `magpie plugin login workbuddy`。
 

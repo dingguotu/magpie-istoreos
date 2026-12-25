@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-两个 PR 都已换成单包版，等官方 review / merge。
+两个 PR 已由 jannson 合并（2026-12-24）：istore-repo#902 → `pending`，openwrt-app-meta#784 → `main`。**已上架 iStore 商店**（用户已从商店装成功）。
 
 - PR：[istoreos/istore-repo #902](https://github.com/istoreos/istore-repo/pull/902)（base `pending`，open）
   - **4 个文件，全是包**：`bin/packages/{x86_64,aarch64_cortex-a53}/nas/` 的两个 ipk 与
@@ -55,3 +55,16 @@ openwrt-app-meta：
 - `applications/app-meta-magpie/entry.sh`
 
 本地候选在 `istore-submission/`（含那份 sync workflow 的副本），最终产物在 `dist/`。
+
+## 后续：按 jannson 的建议提交 app-hub（2026-12-25）
+
+jannson 在 #902 的评论里建议用 mise / luci-app-mise 运行时来装 bun（依赖放独立的硬盘），
+并可以把代码提交到 istoreos/istoreos-app-hub 的 apps/。
+
+- PR：<https://github.com/istoreos/istoreos-app-hub/pull/9> —— `apps/magpie/`
+  （`magpie/` 单包：Makefile + files + luasrc + root；`app-meta-magpie/`）；加了 syncapps.yaml 映射、
+  重新生成 docs/apps-catalog.* 与 docs/app-diagnostics.jsonl。
+- Bun：`etc/init.d/magpie` 启动时 `mise-istore which bun` → export `MAGPIE_BUN`；
+  管理员 `mise-istore use -g bun@1.5.0` 即可装到 `/mnt` 的 mise runtime_dir。
+  注：mise-runtime 的 catalog 暂无 bun（白名单只有 node/python/rust/go/java/zig，收的归档也不含 zip），
+  所以先用 jdx mise 本体（mise-istore）。
